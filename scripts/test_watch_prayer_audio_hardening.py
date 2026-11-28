@@ -23,6 +23,18 @@ def main() -> int:
     gen = load("watch_audio_generator", ROOT / "bin/generate-watch-audio.py")
     gate = load("watch_prayer_gate", ROOT / "scripts/check_watch_prayer_asr.py")
 
+    scope_sample = gen.apply_spoken_only_rules(
+        "Fredericksburg (local)\nPaul's first instruction.\n"
+        "Virginia (state)\nRichmond moves.\n"
+        "United States (nation)\nGod desires."
+    )
+    assert scope_sample == (
+        "Fredericksburg.\nPaul's first instruction.\n"
+        "Virginia.\nRichmond moves.\n"
+        "United States.\nGod desires."
+    ), scope_sample
+    assert "Fredericksburg\nPaul" not in scope_sample
+
     requests = gen.voicestudio_prayer_requests(
         "Father, guide me. Keep me faithful. In Jesus name I pray. Amen."
     )
@@ -78,7 +90,7 @@ def main() -> int:
         assert gate.check_watch("2099-01-02", "wisdom", js, whole, transcribe=transcribe) == []
         assert seen == [exact], seen
 
-    print("PASS sentence requests x3; exact prayer artifact required; whole-watch fallback refused")
+    print("PASS scope labels punctuated; sentence requests x3; exact prayer artifact required; whole-watch fallback refused")
     return 0
 
 

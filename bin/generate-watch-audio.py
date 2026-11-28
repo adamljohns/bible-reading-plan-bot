@@ -503,12 +503,14 @@ FOR_ME = re.compile(r"\b([Yy]ou) are for me\b")
 def apply_spoken_only_rules(text):
     """Adjust the listen script without changing the published reading text.
 
-    Scope labels organize the Citizen reflection on the page but are not part
-    of the prose. In prayer, capitalizing FOR gives the clone the intended
-    contrast: God acts on the believer's behalf; He is not the believer's
-    possession.
+    Scope labels organize the Citizen reflection on the page. Replace each
+    parenthetical with terminal punctuation rather than deleting it: deleting
+    ``(local)`` left ``Fredericksburg`` fused to the next sentence, which the
+    narrator pronounced as ``Fredericksburgy``. In prayer, capitalizing FOR
+    gives the clone the intended contrast: God acts on the believer's behalf;
+    He is not the believer's possession.
     """
-    text = SCOPE_LABEL.sub("", text)
+    text = SCOPE_LABEL.sub(".", text)
     return FOR_ME.sub(lambda m: f"{m.group(1)} are FOR me", text)
 
 

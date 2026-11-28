@@ -328,7 +328,14 @@ VOICE = (
     "REFLECTION PERSON (PJG-0824-PEACE1 — HARD from 2026-08-25): Reflections are FOR the man and "
     "read TO him. His voice is the pastor. Write you/your. Ban I/me/my/mine as the reflection speaker "
     "on ALL watches. Prayer stays I/me/my to God. Peace heading is Reflection for a Man of God. "
-    "Ban comic-book the Avenger in reflection (say enemy/foe). Ban 'O the LORD' — write 'O LORD, our Lord'."
+    "Ban comic-book the Avenger in reflection (say enemy/foe). Ban 'O the LORD' — write 'O LORD, our Lord'.\n"
+    "ACCOUNTABILITY ORDER (Principal 2026-11-28, HARD): direct deep hidden sin and vulnerable accountability to "
+    "trusted godly MEN, not to the wife as his primary accountability partner. He must tell his wife the truth, own and "
+    "apologize for wrongs done to her, and maintain transparent household finances; but never tell him to unload every "
+    "secret burden, failure, temptation, or confession onto her. Do not transfer a man's burden to the woman.\n"
+    "DICTION: use 'preference' only in its ordinary dictionary sense of choosing one thing over another, and only when "
+    "that weaker category is actually intended. Never use it to soften a command, conviction, duty, or principle. Use "
+    "shade/shaded only for literal shelter from light or when the Scripture itself uses that image, not as vague jargon."
 )
 
 
@@ -443,6 +450,11 @@ def build_watch_messages(w, ref, month, daynum, on_date: date):
         f"'I was guilty... You stopped my mouth... there was no fear of God before my eyes.' Present-tense confession only "
         f"for sins a believer still commits ('I confess I still...', 'forgive me where I have...'), and never invent specific "
         f"present sins. Standing in grace is present tense ('I am justified / forgiven / Your son'). "
+        f"SIN / ERROR DISTINCTION (Principal 2026-11-28, HARD): reserve 'forgive me' and 'I repent' for "
+        f"conduct Scripture clearly identifies as sin. When the man may simply be mistaken, pray 'correct my judgment', "
+        f"'show me where I am wrong', or 'make me teachable' instead. Do not turn every error into an accusation of sin. "
+        f"Do not assign fear, anxiety, or panic to Adam merely because the news or circumstances are serious; never write "
+        f"that the news frightens him. Exhort courage where the passage requires it without inventing his emotional state. "
         f"BANNED: 'I stand guilty', 'I am condemned', 'I am under Your wrath', 'I am dead in sin', 'I am Your enemy', "
         f"'my mouth is stopped', 'there is no fear of God before my eyes'."
     )
@@ -554,6 +566,17 @@ def watch_valid(text, w, on_date=None):
     leaks = ["A one-sentence intro", "do NOT echo", "write the actual sentence",
              "EXACT SECTION ORDER", "VOICE LOCKS", "{TRAIT}", "{same trait}"]
     if any(lk in text for lk in leaks):
+        return False
+    # Principal 2026-11-28: do not invent fear of the news or make the wife the
+    # man's confessional accountability partner. These exact failure patterns
+    # retry rather than entering the authored corpus.
+    pastoral_bans = [
+        r"(?i)news.{0,40}(?:frightens|terrifies|scares|makes (?:me|you) afraid)",
+        r"(?i)confess (?:every|all|your|my) (?:hidden )?(?:sin|temptation|failure)s? to (?:Maria|your wife|my wife)",
+        r"(?i)(?:Maria|your wife|my wife).{0,50}(?:accountability partner|hold (?:me|you) accountable)",
+    ]
+    if any(re.search(p, text) for p in pastoral_bans):
+        print("  ⚠ pastoral-language gate: invented fear or wife-as-accountability pattern", flush=True)
         return False
     # PJG-0021: retry stock reflection openings before they enter authored content.
     # Sight-integral exceptions are judged in editorial QA; the generator should
