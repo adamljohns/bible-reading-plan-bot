@@ -34,6 +34,11 @@ def main() -> int:
         "United States.\nGod desires."
     ), scope_sample
     assert "Fredericksburg\nPaul" not in scope_sample
+    fredericksburg_sample = gen.apply_lexicon(
+        "Fredericksburg. Find one Fredericksburg-area service.", "b"
+    )
+    assert fredericksburg_sample.count("[Fredericksburg](/fɹˈɛdɹɪksbɜːɡ/)") == 2, fredericksburg_sample
+    assert "-area" not in fredericksburg_sample, fredericksburg_sample
 
     requests = gen.voicestudio_prayer_requests(
         "Father, guide me. Keep me faithful. In Jesus name I pray. Amen."
@@ -90,7 +95,7 @@ def main() -> int:
         assert gate.check_watch("2099-01-02", "wisdom", js, whole, transcribe=transcribe) == []
         assert seen == [exact], seen
 
-    print("PASS scope labels punctuated; sentence requests x3; exact prayer artifact required; whole-watch fallback refused")
+    print("PASS scope labels punctuated; Fredericksburg IPA and area boundary locked; sentence requests x3; exact prayer artifact required; whole-watch fallback refused")
     return 0
 
 

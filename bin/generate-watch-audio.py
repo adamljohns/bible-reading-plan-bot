@@ -105,6 +105,10 @@ FILE_KEY = {"wisdom": "wisdom", "first": "husband", "second": "father",
 # Household-name lexicon (misaki inline phoneme markup).
 LEXICON = {
     "Maria":  "[Maria](/məɹˈiə/)",
+    # Principal 2026-11-29: Kokoro sometimes appended a stray vowel to the
+    # city name ("Fredericksburg-ee") even when a sentence boundary followed.
+    # Lock the whole place-name instead of changing the published spelling.
+    "Fredericksburg": "[Fredericksburg](/fɹˈɛdɹɪksbɜːɡ/)",
     # Principal 2026-11-07: boh-AZ, light first syllable, weight on AZ. British voices
     # take Q (əʊ); American voices take O (oʊ). See BOAZ_BY_LANG.
     "Boaz":   "[Boaz](/bˌOˈæz/)",
@@ -511,6 +515,10 @@ def apply_spoken_only_rules(text):
     He is not the believer's possession.
     """
     text = SCOPE_LABEL.sub(".", text)
+    # Do not let Kokoro fuse the final /g/ to the following modifier and turn
+    # "Fredericksburg-area" into "Fredericksburgaria." The page keeps its
+    # hyphen; only the listen script uses an ordinary word boundary.
+    text = re.sub(r"\bFredericksburg-area\b", "Fredericksburg area", text)
     return FOR_ME.sub(lambda m: f"{m.group(1)} are FOR me", text)
 
 
