@@ -124,7 +124,10 @@ def splice(ds, mname, dd, body):
     end = start + 1
     while end < len(lines):
         s = lines[end].strip()
-        if s.startswith(("⚓", "⛏", "🔨", "🙏", "🌙", "⸻", "🦅")):
+        if s.startswith(("⚓", "⛏", "🔨", "🙏", "🌙", "⸻", "🦅", "📅", "🕒", "🌅", "🕖", "🕚")):
+            break
+        # PJG-1129-HIST365: legacy date line ("Friday, January 2 — 2100") ends the block
+        if re.match(r"^\w+day, \w+ \d{1,2}(, \d{4})?\s*[—-]\s*\d{4}$", s):
             break
         end += 1
     new = [f"🦅 This Day in American History — {mname} {int(dd)}", body, ""]
