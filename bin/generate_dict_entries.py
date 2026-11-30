@@ -330,8 +330,21 @@ def render_usage(sentences):
     return '\n            '.join(f'<p>"{s}"</p>' for s in sentences)
 
 
+# 2026-11-30 CCW-1130-DICT-GUARD: a related-word chip is emitted only when its
+# target page exists or is being written in this same batch. A missing target
+# is dropped (not plain-texted) so the deploy's zero-broken-link ceiling holds.
+_BATCH_SLUGS = set()
+SKIPPED_RELATED = []
+
+
 def render_related(related):
-    return ''.join(f'<a href="{slug}.html">{label}</a>' for slug, label in related)
+    out = []
+    for slug, label in related:
+        if slug in _BATCH_SLUGS or os.path.exists(os.path.join(DICT_DIR, f"{slug}.html")):
+            out.append(f'<a href="{slug}.html">{label}</a>')
+        else:
+            SKIPPED_RELATED.append(slug)
+    return ''.join(out)
 
 
 def render_kjv_continual(kjv):
@@ -447,6 +460,7 @@ def main():
     with open(sys.argv[1], 'r', encoding='utf-8') as f:
         records = json.load(f)
     written = 0
+    _BATCH_SLUGS.update(r['slug'] for r in records)
     for r in records:
         target = os.path.join(DICT_DIR, f"{r['slug']}.html")
         with open(target, 'w', encoding='utf-8') as out:
@@ -454,6 +468,9 @@ def main():
         written += 1
         print(f"wrote {r['slug']}.html")
     print(f"\n{written} entries written to {DICT_DIR}")
+    if SKIPPED_RELATED:
+        print(f"dropped {len(SKIPPED_RELATED)} related-word link(s) to missing pages: "
+              + ", ".join(sorted(set(SKIPPED_RELATED))))
 
 
 if __name__ == '__main__':
