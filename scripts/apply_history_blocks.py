@@ -31,7 +31,7 @@ READINGS = REPO / "data" / "readings"
 
 
 WATCH_HDR = re.compile(r"^(📅\s*)?\w+day, \w+ \d{1,2}(, \d{4})?\s*[—-]\s*\d{4}\s*$")
-THIRD_HDR = re.compile(r"^\W{0,4}\s*Third Watch\b")
+THIRD_HDR = re.compile(r"^\W{0,4}\s*(?:\d{4}\s*[:—-]?\s*)?Third Watch\b")
 PEACE_HDR = re.compile(r"—\s*2100\b.*Evening Peace|^\W{0,4}\s*Evening Peace\b")
 SEPARATOR = re.compile(r"^[⸻—–\-\s]*$")
 
