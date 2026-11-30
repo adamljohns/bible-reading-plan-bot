@@ -235,7 +235,15 @@ def main():
             continue
         md = p.read_text()
         watches = split_watches(md)
-        if date.fromisoformat(ds) >= gate_from and HIST_BLOCK_MARK not in watches.get("third", ""):
+        third_text = watches.get("third", "")
+        if "third" not in watches:
+            # PJG-1129-HIST365: mid-January days head the Third Watch "🛡 Third Watch —"
+            # (no 🕒), so split_watches() cannot see it. For check E only, fall back to
+            # the published per-day JSON, which is what the site serves.
+            pj = REPO / "docs" / "assets" / "readings" / f"{ds}.json"
+            if pj.exists():
+                third_text = json.loads(pj.read_text()).get("watches", {}).get("third", {}).get("text", "")
+        if date.fromisoformat(ds) >= gate_from and HIST_BLOCK_MARK not in third_text:
             e_missing.append(ds)
         for wk, wtext in watches.items():
             n_watches += 1

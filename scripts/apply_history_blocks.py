@@ -31,6 +31,8 @@ READINGS = REPO / "data" / "readings"
 
 
 WATCH_HDR = re.compile(r"^(📅\s*)?\w+day, \w+ \d{1,2}(, \d{4})?\s*[—-]\s*\d{4}\s*$")
+THIRD_HDR = re.compile(r"^\W{0,4}\s*Third Watch\b")
+PEACE_HDR = re.compile(r"—\s*2100\b.*Evening Peace|^\W{0,4}\s*Evening Peace\b")
 SEPARATOR = re.compile(r"^[⸻—–\-\s]*$")
 
 
@@ -48,12 +50,16 @@ def seed_block(ds, mname, dd, body):
     """
     p = READINGS / f"{ds}.md"
     lines = p.read_text().splitlines()
-    thirds = [i for i, l in enumerate(lines) if l.lstrip().startswith("🕒")]
+    # Third Watch header: "🕒 Third Watch — …" or mid-Jan "🛡 Third Watch — R.E.S.O.L.U.T.E. …"
+    thirds = [i for i, l in enumerate(lines)
+              if l.lstrip().startswith("🕒") or THIRD_HDR.match(l.strip())]
     if not thirds:
         return False
     start = thirds[-1]
+    # Evening Peace boundary: "🌙 …", or a "📅 … — 2100 🌙 Evening Peace" combined line
     end = next((i for i in range(start + 1, len(lines))
-                if lines[i].lstrip().startswith(("🌙", "🌅", "🕖", "🕚"))), len(lines))
+                if lines[i].lstrip().startswith(("🌙", "🌅", "🕖", "🕚"))
+                or PEACE_HDR.search(lines[i])), len(lines))
     at = end
     while at - 1 > start and (SEPARATOR.match(lines[at - 1]) or WATCH_HDR.match(lines[at - 1].strip())):
         at -= 1
