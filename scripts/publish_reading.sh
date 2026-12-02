@@ -82,6 +82,12 @@ else
   }
 fi
 
+# Principal 2026-12-01 (PJG-1201-PEACE1): Evening Peace must echo the day's
+# Husband / Father / Citizen traits. Enforced from 2026-12-02 forward.
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "  DRY-RUN: would run scripts/check_peace_echo.py $DATE (after render)"
+fi
+
 # ─── Render ───────────────────────────────────────────────────────────────
 echo
 echo "[1/5] Render MD -> HTML"
@@ -105,6 +111,12 @@ mod.write_inventory()
 "
   echo "  Rebuild reading index (per-day JSON + master)"
   python3 scripts/build_reading_index.py "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --date "$DATE" | sed 's/^/  /'
+  if [[ "$DATE" > "2026-12-01" ]]; then
+    python3 scripts/check_peace_echo.py "$DATE" || {
+      echo "REFUSE publish: Evening Peace does not echo the day's three traits ($DATE)" >&2
+      exit 2
+    }
+  fi
 fi
 
 # ─── Audio ────────────────────────────────────────────────────────────────
