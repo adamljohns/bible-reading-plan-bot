@@ -47,6 +47,7 @@ function isPlaceholderPastor(p) {
 const MINISTRY_TAIL = /^(equipping|ministries|ministry|worship|connect|missions|discipleship|outreach|groups|media|communications|operations|administration|families|students|children|youth|music|preaching|teaching|counseling|evangelism|education|admin|online|campus|creative|tech|production|next|steps|generations|kids|college|network|resources|giving|generosity|connections|nursery)$/i;
 function looksJunkName(name) {
   const s = String(name).trim();
+  if (isTemplateStaffName(s)) return true;                    // one theme's Lorem-ipsum demo staff (MBP-1202-CHPLACE)
   if (!s || s.length > 32) return true;                       // prose/notes-as-name
   if (/[\n;<>{}|]|https?:/i.test(s)) return true;             // markup / multi-line / URL
   if (/^[a-z]/.test(s)) return true;                          // "of our Kids" — but allow "+Philip Jones" / non-Latin names
@@ -68,6 +69,10 @@ function looksJunkName(name) {
 // apply-roster-pastor-leads.js (2026-10-06: the two private copies had drifted,
 // and this one let "Elisabeth", "Sandy" and "Lynn" through as senior pastors).
 const { looksFemaleFirstName } = require('./lib/female-first-names.js');
+// Placeholder guard (2026-12-02, CID MBP-1202-CHPLACE): rejects known site-builder/
+// theme-vendor social links and one theme's Lorem-ipsum demo staff names before
+// they can be written. See scripts/lib/church-data-placeholder-guard.js.
+const { isPlaceholderSocialUrl, isTemplateStaffName } = require('./lib/church-data-placeholder-guard.js');
 
 // Apply a verified social URL only if the church lacks it and the value is a real
 // http(s) URL on the expected platform host. Verified-only; never guess.
@@ -118,6 +123,7 @@ function applySocials(c, e) {
   for (const k of ['facebook', 'youtube', 'instagram']) {
     const v = e[k];
     if (typeof v === 'string' && /^https?:\/\//i.test(v) && SOCIAL_HOST[k].test(v) && !c[k]) {
+      if (isPlaceholderSocialUrl(v)) continue; // site-builder/theme vendor link, not the church's own
       c[k] = v.trim();
       n++;
     }

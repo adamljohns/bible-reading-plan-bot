@@ -49,6 +49,10 @@ const GENERIC_HANDLES = new Set([
   'churchtrac', 'subsplash', 'planningcenter', 'tithely', 'givelify',
   'sharefaith', 'ministrybrands', 'faithlife', 'sermonaudio', 'youversion',
   'elexio', 'clover', 'easytithe', 'pushpay', 'breeze', 'ministryplatform',
+  // CID MBP-1202-CHPLACE (2026-12-02 recount, church-placeholder-social-links.csv):
+  // bare-handle vendor/template tokens this set did not yet cover. '2008' is a
+  // copyright-year footer token misread as a Facebook handle (1,075+ occurrences).
+  'wix', '2008', 'wordpresscom', 'search', 'sharefaith_official', 'faithstreetapp',
 ]);
 
 function parseArgs() {

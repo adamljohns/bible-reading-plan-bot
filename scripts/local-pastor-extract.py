@@ -41,6 +41,21 @@ SOCIAL_RE = {
     "youtube": re.compile(r'https?://(?:www\.)?youtube\.com/(?:@[\w.\-]+|channel/[\w\-]+|c/[\w.\-]+|user/[\w.\-]+)/?', re.I),
 }
 BAD_SOCIAL = re.compile(r'facebook\.com/(?:sharer|share|plugins|dialog|login|events|photo|watch|hashtag|policies|help|tr\b|profile\.php)|instagram\.com/(?:p|reel|explore|accounts)/', re.I)
+# Vendor/theme-default footer links (CID MBP-1202-CHPLACE), appended separately
+# so the pre-existing patterns above keep their exact prior (unanchored)
+# behavior. These are the site-builder's or theme's OWN social account, or a
+# bare platform home/login/search page — never the church's. Anchored to end
+# of string (`/?$`) so a church-specific page that merely contains one of
+# these words deeper in its path (e.g. an Instagram *location* page naming the
+# church) is NOT caught. 1,717 fields on 1,623 churches found this way on a
+# 2026-12-02 recount (shared-memory/context/site-audit-2026-11-22/
+# church-placeholder-social-links.csv, "1,730" at finding time).
+BAD_SOCIAL_VENDOR = re.compile(
+    r'facebook\.com/(?:pages|people|groups|wordpresscom|wix|search|2008)/?$'
+    r'|instagram\.com/(?:wix|squarespace|sharefaith_official|faithstreetapp|explore|accounts)/?$'
+    r'|youtube\.com/user/wix/?$',
+    re.I,
+)
 
 
 def harvest_socials(raw, found):
@@ -49,7 +64,7 @@ def harvest_socials(raw, found):
             continue
         for m in rx.finditer(raw):
             u = m.group(0).rstrip('/&"\'')
-            if BAD_SOCIAL.search(u):
+            if BAD_SOCIAL.search(u) or BAD_SOCIAL_VENDOR.search(u):
                 continue
             found[k] = u.split("?")[0].split("#")[0]
             break
@@ -106,8 +121,15 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
+# One church-website theme's Lorem-ipsum demo leadership page, copied verbatim
+# onto 17 real churches (CID MBP-1202-CHPLACE). Exact-match only.
+TEMPLATE_STAFF_NAMES = {"Ben Tompson", "Jon Sparing", "Nate Adams", "Noah Allen"}
+
+
 def looks_junk(name):
     s = str(name or "").strip()
+    if s in TEMPLATE_STAFF_NAMES:
+        return True
     if not s or len(s) > 32 or re.search(r"[\n;<>{}|]|https?:", s, re.I):
         return True
     if re.match(r"^[a-z]", s):  # ASCII-lowercase start only — non-Latin names are fine

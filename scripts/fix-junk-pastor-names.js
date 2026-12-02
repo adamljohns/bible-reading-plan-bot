@@ -25,6 +25,7 @@
 const fs = require('fs');
 const path = require('path');
 const { makeWriter } = require('./lib/format-preserving-write.js');
+const { isTemplateStaffName } = require('./lib/church-data-placeholder-guard.js');
 
 const CHURCHES = path.join(__dirname, '..', 'docs', 'data', 'churches.json');
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -55,6 +56,7 @@ function isPlaceholderPastor(p) {
 // judges EXISTING data, where messy-but-true beats blank.)
 function junkReason(name) {
   const s = String(name).trim();
+  if (isTemplateStaffName(s)) return 'theme-demo placeholder staff name (MBP-1202-CHPLACE)';
   if (/[\n]/.test(s)) return 'multi-line';
   if (/[<>{}|]|https?:/i.test(s)) return 'markup/URL fragment';
   if (/^[([]/.test(s)) return 'parenthetical status (no name)';

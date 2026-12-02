@@ -18,6 +18,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { isPlaceholderSocialUrl } = require('./lib/church-data-placeholder-guard.js');
+
 const CHURCHES = path.join(__dirname, '..', 'docs', 'data', 'churches.json');
 const TODAY = new Date().toISOString().slice(0, 10);
 const PLATFORMS = ['facebook', 'youtube', 'instagram', 'twitter', 'tiktok'];
@@ -99,6 +101,7 @@ for (const c of db.churches) {
     // (and the only one generate-church-pages.js renders) is `twitter`.
     const val = p === 'twitter' ? (r.twitter || r.x_twitter) : r[p];
     if (!val) continue;
+    if (isPlaceholderSocialUrl(val)) continue; // site-builder/theme vendor link (MBP-1202-CHPLACE)
     if (!c[p]) {
       c[p] = val;
       added.push(p);
