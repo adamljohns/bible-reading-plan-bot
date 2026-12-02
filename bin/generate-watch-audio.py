@@ -503,6 +503,34 @@ def speak_acronyms(text):
 SCOPE_LABEL = re.compile(r"\s*\((?:local|state|nation)\)", re.I)
 FOR_ME = re.compile(r"\b([Yy]ou) are for me\b")
 
+MONTHS = (
+    "January|February|March|April|May|June|July|August|September|October|"
+    "November|December"
+)
+DAY_ORDINALS = {
+    1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth",
+    6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth",
+    11: "eleventh", 12: "twelfth", 13: "thirteenth", 14: "fourteenth",
+    15: "fifteenth", 16: "sixteenth", 17: "seventeenth", 18: "eighteenth",
+    19: "nineteenth", 20: "twentieth", 21: "twenty-first",
+    22: "twenty-second", 23: "twenty-third", 24: "twenty-fourth",
+    25: "twenty-fifth", 26: "twenty-sixth", 27: "twenty-seventh",
+    28: "twenty-eighth", 29: "twenty-ninth", 30: "thirtieth",
+    31: "thirty-first",
+}
+SPOKEN_DATE_RE = re.compile(
+    rf"\b(?P<month>{MONTHS})\s+(?P<day>[1-9]|[12]\d|3[01])"
+    r"(?:st|nd|rd|th)?\b"
+)
+
+
+def apply_spoken_dates(text: str) -> str:
+    """Render a calendar day as an ordinal in the listen script only."""
+    return SPOKEN_DATE_RE.sub(
+        lambda m: f"{m.group('month')} {DAY_ORDINALS[int(m.group('day'))]}",
+        text,
+    )
+
 
 def apply_spoken_only_rules(text):
     """Adjust the listen script without changing the published reading text.
@@ -514,6 +542,7 @@ def apply_spoken_only_rules(text):
     gives the clone the intended contrast: God acts on the believer's behalf;
     He is not the believer's possession.
     """
+    text = apply_spoken_dates(text)
     text = SCOPE_LABEL.sub(".", text)
     # Do not let Kokoro fuse the final /g/ to the following modifier and turn
     # "Fredericksburg-area" into "Fredericksburgaria." The page keeps its
