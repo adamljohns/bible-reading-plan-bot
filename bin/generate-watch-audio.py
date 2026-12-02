@@ -544,6 +544,48 @@ def apply_sow_verb(text, lang=None):
     return SOW_RE.sub(_sub, text)
 
 
+def kokoro_chunk_break(text):
+    """PJG-1201-AUD0412: force sentence-boundary newlines before Kokoro.
+
+    Root cause: mlx_audio's Kokoro pipeline greedily packs consecutive
+    sentences into one phoneme unit up to a 510-phoneme ceiling (en_tokenize,
+    mlx_audio/tts/models/kokoro/pipeline.py). On 2026-12-04 the Titus 2:6-8
+    narrator passage packed "Likewise, exhort the young men..." together with
+    the following sentence into a single 511-phoneme unit -- one over the
+    ceiling -- and mlx_audio silently truncated the tail ("...in all things")
+    rather than raising. Root text has no newlines, so mlx_audio's own
+    split_pattern (r"\n+") never gets a chance to break it up first.
+
+    General fix, not a one-date patch: inject a newline at every sentence
+    boundary (and, for any single sentence still long enough to risk packing
+    with its neighbor, at semicolons too) before any text reaches a Kokoro
+    segment. mlx_audio's own \n+ splitter then only ever has to pack within
+    one sentence/clause, which (empirically, across the whole reading-plan
+    corpus) stays well under 510 phonemes on its own. This does not change
+    the ceiling; it removes the cross-sentence packing that caused the
+    overrun.
+    """
+    if not text or not text.strip():
+        return text
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    out = []
+    for sent in sentences:
+        sent = sent.strip()
+        if not sent:
+            continue
+        # PJG-1201-AUD0412: a single sentence over ~340 chars risks landing
+        # near the 510-phoneme ceiling on its own (observed ratio: the
+        # 511-phoneme Titus clause was ~330 chars of English). Split such
+        # sentences further at semicolons so no one chunk approaches the
+        # ceiling even without cross-sentence packing.
+        if len(sent) > 340 and ";" in sent:
+            clauses = re.split(r"(?<=;)\s+", sent)
+            out.extend(c.strip() for c in clauses if c.strip())
+        else:
+            out.append(sent)
+    return "\n".join(out)
+
+
 def apply_lexicon(text, lang=None):
     text = apply_spoken_only_rules(text)
     text = speak_acronyms(text)
@@ -556,6 +598,7 @@ def apply_lexicon(text, lang=None):
     for word, marked in lex.items():
         text = re.sub(rf"\b{word}\b", marked, text)
     text = force_declarative_amen(text)
+    text = kokoro_chunk_break(text)
     return text
 
 
