@@ -942,12 +942,34 @@ def voicestudio_prayer_requests(text):
 
     A final standalone Amen remains attached to the preceding close. The
     existing audio lock forbids isolating Amen because short takes can clip it.
+
+    PJG-1201-AUD0412: never let a non-final sentence be synthesized ALONE
+    when it ends on the bare word "pray." (no literal Amen in the same
+    piece). Verified on the 2026-12-04 Father prayer: "...as You hear me
+    when I pray." sent to VoiceStudio as its own isolated request reliably
+    produced a spurious extra "Amen" (confirmed across seeds 763-768 by
+    direct whisper large-v3 transcription of the rendered mp3 -- not an ASR
+    mishear, a real voice-model artifact) because an isolated utterance
+    ending on "pray." reads to the model like a prayer's natural close.
+    Glue that sentence onto the next one so VoiceStudio never sees it as a
+    standalone closing line.
     """
     pieces = [p.strip() for p in re.split(r"(?<=[.!?])\s+", text.strip()) if p.strip()]
     if len(pieces) > 1 and re.fullmatch(r"Amen[.!?]*", pieces[-1], flags=re.I):
         pieces[-2] = pieces[-2].rstrip() + " " + pieces[-1]
         pieces.pop()
-    return pieces
+    merged = []
+    i = 0
+    bare_pray_end = re.compile(r"\bpray[.!?]*$", re.I)
+    while i < len(pieces):
+        cur = pieces[i]
+        while (i < len(pieces) - 1 and bare_pray_end.search(cur)
+               and not re.search(r"\bAmen\b", cur, re.I)):
+            i += 1
+            cur = cur.rstrip() + " " + pieces[i]
+        merged.append(cur)
+        i += 1
+    return merged
 
 
 def _to_24k_mono(src, dst):
