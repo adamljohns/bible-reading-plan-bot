@@ -24,12 +24,24 @@
     });
   }
 
+  // Transliterations carry macrons and breves (agapē, Abaddōn, etc.) that
+  // no one types on a keyboard. Fold them out of the search index so a plain
+  // ASCII query ("agape") still finds "agapē" -- MBP-1202-SCRUB-ORG, found
+  // zero-result search on ~44% of the 9,245-entry lexicon (any translit with
+  // a diacritic) before this fix.
+  function foldDiacritics(s) {
+    return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '');
+  }
+
   // Must match the markup rebuild-lexicon.py emitted, exactly: the displayed
   // gloss is clipped at 40 characters so the cards keep a even height, while
   // data-search carries the full text so a search still finds the long ones.
   function cardHtml(w) {
     var code = w[0], translit = w[1], gloss = w[2], original = w[3];
-    var search = [code.toLowerCase(), (translit || '').toLowerCase(),
+    var translitLower = (translit || '').toLowerCase();
+    var translitFolded = foldDiacritics(translitLower);
+    var search = [code.toLowerCase(), translitLower,
+                  translitFolded !== translitLower ? translitFolded : '',
                   (gloss || '').toLowerCase()].filter(Boolean).join(' ');
     var shown = gloss.length > 40 ? gloss.slice(0, 37) + '...' : gloss;
     return '<a href="lexicon/' + esc(code) + '.html" class="word-card" data-search="' +
