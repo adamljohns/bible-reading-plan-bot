@@ -641,7 +641,7 @@ def render_civic_links(links):
     return (
         CIVIC_LINKS_CSS +
         '<div class="civic-links">'
-        '<div class="civic-links-title">🗳️ Pray for them by name</div>'
+        '<div class="civic-links-title">🏛️ Pray for them by name</div>'
         f'<ul class="civic-links-list">{"".join(items)}</ul>'
         '</div>'
     )
