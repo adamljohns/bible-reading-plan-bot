@@ -363,7 +363,7 @@ window.PLAN_DATA = {
 "2026-12-10":{"wisdom":"Revelation 10","first":"Romans 12","second":"Romans 13","third":"Romans 14","peace":"Isaiah 55","notes":""},
 "2026-12-11":{"wisdom":"Revelation 11","first":"Mark 1:12-13 & Luke 5:1-11 & Mark 2:18-28 & Luke 6:1-11","second":"Mark 3 & Luke 6:12-19","third":"James 1","peace":"Psalm 103","notes":""},
 "2026-12-12":{"wisdom":"Revelation 12","first":"Matthew 5","second":"Matthew 6","third":"Matthew 7","peace":"Isaiah 60","notes":""},
-"2026-12-13":{"wisdom":"Revelation 13","first":"1 Peter 1","second":"1 Peter 2","third":"1 Peter 3","peace":"Psalm 34","notes":""},
+"2026-12-13":{"wisdom":"Revelation 13","first":"Luke 6:20-49 & Luke 7:1-17","second":"Matthew 13","third":"Mark 4","peace":"Psalm 34","notes":""},
 "2026-12-14":{"wisdom":"Revelation 14","first":"1 Peter 4","second":"1 Peter 5","third":"2 Peter 1","peace":"Isaiah 61:1-7","notes":"1 Peter completed"},
 "2026-12-15":{"wisdom":"Revelation 15","first":"2 Peter 2","second":"2 Peter 3","third":"Jude","peace":"Psalm 67","notes":"2 Peter completed"},
 "2026-12-16":{"wisdom":"Revelation 16","first":"1 John 1","second":"1 John 2","third":"1 John 3","peace":"Isaiah 49:1-7","notes":""},
