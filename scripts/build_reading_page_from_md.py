@@ -24,6 +24,31 @@ OUTPUT
   Sticky tab bar, URL hash persists, one watch visible at a time
   Audio slot per watch (graceful fallback when mp3 absent)
   Personalization placeholders preserved ({{name}}, {{wife}}, {{children}})
+
+CIVIC LINKS (POP-1203-BRIEF, optional, Citizen/third watch only)
+  Preacher John authors, Sheriff Roy verifies officials before any day ships.
+  Add a bullet block headed "🔗 Civic Links" anywhere inside the Third Watch
+  body (after the resolute reflection is the natural spot). One bullet per
+  official, pipe-separated fields:
+
+    🔗 Civic Links
+    - mention: "the mayor of Fredericksburg" | name: Kerry Devine | office: Mayor of Fredericksburg | type: resolute_profile | url: https://usmcmin.com/candidates/va/kerry-devine.html
+
+  Rules enforced at build time (CivicLinkError fails the build with a clear
+  message, it does not degrade silently):
+    - type is exactly resolute_profile or government_page.
+    - resolute_profile url must start https://usmcmin.com/candidates/
+    - government_page url must be https on a .gov host or
+      va-fredericksburg.civicplus.com
+    - mention, name, office, type, url are all required
+    - mention must appear in that watch's reading text
+  With no "🔗 Civic Links" block, page output is byte-identical to a day with
+  no civic_links. Rendered as a small "Pray for them by name" block under the
+  Citizen reading — name, office, and a "RESOLUTE Citizen profile" or
+  "Official page" link. No score/grade/rating wording.
+  The block is stripped out of the narration/JSON text by
+  scripts/build_reading_index.py BEFORE bin/generate-watch-audio.py ever
+  sees it — it must never enter narration or disturb word highlighting.
 """
 import re
 import sys
@@ -121,6 +146,12 @@ SECTION_PATTERNS = [
     ("prayer",         rf"{P}Prayer(?:\s+from\s+the\s+\w+)?\s*$"),                 # heading line, not prose
     ("prayer_alt",     r"^\s*🙏\s*(?:\*\*)?\s*Prayer"),                            # belt-and-suspenders
     ("helm",           r"^\s*[⚓🛡🔑🕊]️?\s*(?:\*\*)?\s*(?:Watch Charge|The Charge|Helm Command|Rudder Steer|Set Sail|Course Correction|Steady As She Goes|Night Orders|Wisdom Key|Wise Takeaway|Key to Wisdom|Word to the Wise|Wisdom to Carry|Prompt for Peace|Peaceful Focus|Evening Reminder|Rest in This|Peace to Carry)\b"),
+    # POP-1203-BRIEF: optional Citizen-watch civic links block (Preacher John
+    # authors, Sheriff Roy verifies). Header "🔗 Civic Links" must be its own
+    # section so it never bleeds into the resolute reflection or the Helm
+    # Command, and so build_reading_index.py can strip it cleanly before the
+    # narration/JSON text is built.
+    ("civic_links",    rf"{P}Civic Links\b"),
 ]
 SECTION_REGEX = [(key, re.compile(rx, re.IGNORECASE)) for key, rx in SECTION_PATTERNS]
 
@@ -473,6 +504,149 @@ def render_share_button(slug, title, all_watches=False):
     )
 
 
+class CivicLinkError(Exception):
+    """Raised when a civic_links entry fails validation; fails the build."""
+
+
+CIVIC_LINK_TYPES = {"resolute_profile", "government_page"}
+CIVIC_RESOLUTE_HOST_RE = re.compile(r"^https://usmcmin\.com/candidates/", re.IGNORECASE)
+CIVIC_GOV_HOST_RE = re.compile(
+    r"^https://([\w.-]+\.gov|va-fredericksburg\.civicplus\.com)(/|$)", re.IGNORECASE
+)
+CIVIC_REQUIRED_FIELDS = ("mention", "name", "office", "type", "url")
+
+
+def parse_civic_links(content_lines, date, watch_key, mention_check_text):
+    """Parse the civic_links authoring block.
+
+    Authoring form (inside the Citizen watch only), one bullet per entry:
+      🔗 Civic Links
+      - mention: "the mayor of Fredericksburg" | name: Kerry Devine | office: Mayor of Fredericksburg | type: resolute_profile | url: https://usmcmin.com/candidates/va/kerry-devine.html
+
+    Returns a list of dicts: {mention, name, office, link_type, url}.
+    Raises CivicLinkError with a clear message on any violation — this is
+    meant to fail the build loudly, never to degrade silently.
+    """
+    links = []
+    for raw in content_lines:
+        s = raw.strip()
+        if not s or s in ("⸻", "---") or re.fullmatch(r"[⸻\-—]{2,}", s):
+            continue
+        if not s.startswith(("-", "*", "•")):
+            raise CivicLinkError(
+                f"{date} {watch_key}: civic_links line is not a bullet entry: {s!r}"
+            )
+        s = s.lstrip("-*• \t")
+        fields = {}
+        for part in s.split("|"):
+            if ":" not in part:
+                raise CivicLinkError(
+                    f"{date} {watch_key}: civic_links malformed field "
+                    f"(expected 'key: value') in {part.strip()!r}"
+                )
+            k, v = part.split(":", 1)
+            fields[k.strip().lower()] = v.strip().strip('"').strip("'")
+
+        missing = [f for f in CIVIC_REQUIRED_FIELDS if not fields.get(f)]
+        if missing:
+            raise CivicLinkError(
+                f"{date} {watch_key}: civic_links entry missing required "
+                f"field(s) {missing}: {s!r}"
+            )
+
+        link_type = fields["type"].strip()
+        if link_type not in CIVIC_LINK_TYPES:
+            raise CivicLinkError(
+                f"{date} {watch_key}: civic_links link_type must be exactly "
+                f"'resolute_profile' or 'government_page', got {link_type!r}"
+            )
+
+        url = fields["url"].strip()
+        if not url.lower().startswith("https://"):
+            raise CivicLinkError(
+                f"{date} {watch_key}: civic_links url must be https, got {url!r}"
+            )
+        if link_type == "resolute_profile" and not CIVIC_RESOLUTE_HOST_RE.match(url):
+            raise CivicLinkError(
+                f"{date} {watch_key}: civic_links resolute_profile url must start "
+                f"with https://usmcmin.com/candidates/ — got {url!r}"
+            )
+        if link_type == "government_page" and not CIVIC_GOV_HOST_RE.match(url):
+            raise CivicLinkError(
+                f"{date} {watch_key}: civic_links government_page url must be https "
+                f"on an official .gov host or va-fredericksburg.civicplus.com — got {url!r}"
+            )
+
+        mention = fields["mention"].strip()
+        if mention not in mention_check_text:
+            raise CivicLinkError(
+                f"{date} {watch_key}: civic_links mention {mention!r} does not "
+                f"appear anywhere in the Citizen watch's reading text"
+            )
+
+        links.append({
+            "mention": mention,
+            "name": fields["name"].strip(),
+            "office": fields["office"].strip(),
+            "link_type": link_type,
+            "url": url,
+        })
+    return links
+
+
+CIVIC_LINKS_CSS = """<style>
+.civic-links {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 16px;
+}
+.civic-links-title { color: var(--gold); font-weight: 600; margin-bottom: 8px; font-size: 0.92rem; }
+.civic-links-list { list-style: none; padding: 0; margin: 0; }
+.civic-link-item { font-size: 0.9rem; line-height: 1.5; margin-bottom: 6px; color: var(--white); }
+.civic-link-item:last-child { margin-bottom: 0; }
+.civic-link-name { font-weight: 600; }
+.civic-link-office { color: var(--gray); }
+.civic-link-item a { text-decoration: underline; padding: 2px 0; }
+.civic-link-item a:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+@media (max-width: 390px) {
+    .civic-links { padding: 12px 14px; }
+    .civic-link-item { font-size: 0.88rem; }
+}
+</style>"""
+
+
+def render_civic_links(links):
+    """'Pray for them by name' block under the Citizen reading. No score,
+    grade, or rating wording — name, office, and a plain profile/page link.
+
+    Styles ship INLINE here (scoped <style> inside the block), never in the
+    page-level CSS constant, so a day with no civic_links entries renders
+    byte-identical to a day that never had the feature at all — the
+    optional-feature contract (PJG-0809/POP-1203-BRIEF)."""
+    if not links:
+        return ""
+    items = []
+    for l in links:
+        label = "RESOLUTE Citizen profile" if l["link_type"] == "resolute_profile" else "Official page"
+        items.append(
+            '<li class="civic-link-item">'
+            f'<span class="civic-link-name">{escape(l["name"])}</span>, '
+            f'<span class="civic-link-office">{escape(l["office"])}</span> — '
+            f'<a href="{escape(l["url"])}" rel="noopener noreferrer" target="_blank">'
+            f'{escape(label)}</a>'
+            '</li>'
+        )
+    return (
+        CIVIC_LINKS_CSS +
+        '<div class="civic-links">'
+        '<div class="civic-links-title">🗳️ Pray for them by name</div>'
+        f'<ul class="civic-links-list">{"".join(items)}</ul>'
+        '</div>'
+    )
+
+
 def render_watch(date, watch_key, intro, body_lines):
     """Render one full watch section to HTML."""
     w = WATCH_BY_KEY[watch_key]
@@ -590,6 +764,15 @@ def render_watch(date, watch_key, intro, body_lines):
             pieces.append(render_prayer(content, title=title))
         elif key == "helm":
             pieces.append(render_helm(marker_line, content))
+        elif key == "civic_links":
+            if watch_key != "citizen":
+                raise CivicLinkError(
+                    f"{date} {watch_key}: civic_links is only valid inside the "
+                    f"Citizen (third) watch"
+                )
+            mention_check_text = (intro or "") + "\n" + "\n".join(body_lines)
+            links = parse_civic_links(content, date, watch_key, mention_check_text)
+            pieces.append(render_civic_links(links))
         rendered_keys.add(key)
 
     pieces.append(render_share_button(watch_key, w["title"]))

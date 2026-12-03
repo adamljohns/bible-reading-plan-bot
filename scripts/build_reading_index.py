@@ -121,8 +121,47 @@ def split_watches(md_text):
         end = marks[idx + 1][0] if idx + 1 < len(marks) else len(lines)
         body = "\n".join(lines[start:end]).rstrip()
         body = re.sub(r"\n⸻{3,}\s*$", "", body).rstrip()
+        body = strip_civic_links_block(body)
         watches[key] = body
     return watches
+
+
+# POP-1203-BRIEF: the optional "🔗 Civic Links" authoring block (Citizen watch
+# only) must NEVER reach narration or the per-day JSON "text" field that
+# bin/generate-watch-audio.py reads. It is stripped here, upstream of both
+# consumers, so this is the single place that has to stay correct.
+_CIVIC_LINKS_HEADER_RE = re.compile(r"^\s*(?:[^\w\s\n]+\s*)?Civic Links\b", re.IGNORECASE)
+
+
+def strip_civic_links_block(watch_text):
+    """Remove any authored civic_links block from narration/JSON source text.
+
+    Line-based (not regex-span) so the block's surrounding blank-line
+    structure collapses the same way it would if the block had never been
+    authored at all -- a day with civic_links and a day without it must
+    produce byte-identical narration/JSON text.
+    """
+    if not watch_text or "Civic Links" not in watch_text:
+        return watch_text
+    lines = watch_text.split("\n")
+    out = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        if _CIVIC_LINKS_HEADER_RE.match(lines[i]):
+            i += 1
+            # consume the bullet lines and any blank lines that belong to
+            # this block, stopping at the next real content line
+            while i < n:
+                s = lines[i].strip()
+                if not s or s.startswith(("-", "*", "\u2022")):
+                    i += 1
+                    continue
+                break
+            continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out).rstrip()
 
 
 def extract_passage(watch_text):
