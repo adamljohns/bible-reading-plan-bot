@@ -44,7 +44,7 @@ CIVIC LINKS (POP-1203-BRIEF, optional, Citizen/third watch only)
     - mention must appear in that watch's reading text
   With no "🔗 Civic Links" block, page output is byte-identical to a day with
   no civic_links. Rendered as a small "Pray for them by name" block under the
-  Citizen reading — name, office, and a "RESOLUTE Citizen profile" or
+  Citizen reading — name, office, and a neutral "View profile" or
   "Official page" link. No score/grade/rating wording.
   The block is stripped out of the narration/JSON text by
   scripts/build_reading_index.py BEFORE bin/generate-watch-audio.py ever
@@ -629,12 +629,13 @@ def render_civic_links(links):
         return ""
     items = []
     for l in links:
-        label = "RESOLUTE Citizen profile" if l["link_type"] == "resolute_profile" else "Official page"
+        label = "View profile" if l["link_type"] == "resolute_profile" else "Official page"
         items.append(
             '<li class="civic-link-item">'
             f'<span class="civic-link-name">{escape(l["name"])}</span>, '
             f'<span class="civic-link-office">{escape(l["office"])}</span> — '
-            f'<a href="{escape(l["url"])}" rel="noopener noreferrer" target="_blank">'
+            f'<a href="{escape(l["url"])}" rel="noopener noreferrer" target="_blank" '
+            f'aria-label="{escape(label + ": " + l["name"])}">'
             f'{escape(label)}</a>'
             '</li>'
         )

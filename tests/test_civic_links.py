@@ -119,7 +119,7 @@ def test_html_escaping():
 def test_render_label_and_no_score_wording():
     links = gen.parse_civic_links([VALID_LINE], "d", "citizen", MENTION_TEXT)
     html = gen.render_civic_links(links)
-    assert "RESOLUTE Citizen profile" in html
+    assert ">View profile</a>" in html and "RESOLUTE Citizen profile" not in html
     for banned in ("score", "grade", "rating"):
         assert banned not in html.lower()
 
