@@ -122,8 +122,25 @@ def split_watches(md_text):
         body = "\n".join(lines[start:end]).rstrip()
         body = re.sub(r"\n⸻{3,}\s*$", "", body).rstrip()
         body = strip_civic_links_block(body)
+        body = strip_version_comment(body)
         watches[key] = body
     return watches
+
+
+# PJG-1203-PEACECLOSE: the trailing "<!-- version: {...} -->" HTML comment
+# (parsed separately into the day's top-level "version" field by
+# parse_reading_version()) was leaking into the Evening Peace watch's "text"
+# field whenever it sat after the Peace section in the .md -- Peace is the
+# last watch, so split_watches() absorbed everything to EOF including the
+# comment. Strip it the same way strip_civic_links_block() strips the Citizen
+# authoring block, upstream of both JSON and narration consumers.
+_TRAILING_VERSION_COMMENT_RE = re.compile(
+    r"\n?\s*<!--\s*version:\s*\{.*?\}\s*-->\s*$", re.I | re.S)
+
+
+def strip_version_comment(watch_text):
+    """Remove a trailing version-stamp HTML comment from watch narration/JSON text."""
+    return _TRAILING_VERSION_COMMENT_RE.sub("", watch_text).rstrip()
 
 
 # POP-1203-BRIEF: the optional "🔗 Civic Links" authoring block (Citizen watch
