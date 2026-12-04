@@ -63,7 +63,7 @@ PRAYER_CLOSES = {
     "first": "In the name of Jesus Christ, I pray. Amen.",
     "second": "Through Christ my Savior, I pray. Amen.",
     "third": "In the name of the risen Lord Jesus, I pray. Amen.",
-    "peace": "For the sake of Christ our King, I pray. Amen.",
+    "peace": "In the name of Christ our King, I pray. Amen.",
 }
 
 # PJG-1109-PRAY2 — Principal 2026-11-09: vary opening address, Spirit line and close
@@ -81,9 +81,10 @@ PRAYER_CLOSE_POOLS = {
     "third": ["In the name of the risen Lord Jesus, I pray. Amen.",
               "In the name of Christ the King, I pray. Amen.",
               "In the name of Jesus, who reigns, I pray. Amen."],
-    "peace": ["For the sake of Christ our King, I pray. Amen.",
+    # Principal 2026-12-03: no "for the sake of Christ" closes; it sounds like the careless oath.
+    "peace": ["In the name of Christ our King, I pray. Amen.",
               "In the name of Jesus, my Shepherd, I pray. Amen.",
-              "Resting in Christ, I pray in His name. Amen."],
+              "Through Jesus Christ our Lord, I pray. Amen."],
 }
 PRAYER_OPENINGS = {
     "wisdom": ["Lord God, giver of wisdom", "Father of lights",
