@@ -37,7 +37,7 @@ ch2 = {
     12: "training us to renounce ungodliness and worldly desires, and to live sensibly, righteously, and godly in this present age,",
     13: "looking for the blessed hope and glorious appearing of our great God and Savior, Jesus Christ —",
     14: "who gave Himself for us, to redeem us from all lawlessness and to purify for Himself a people for His own possession, zealous for good works.",
-    15: "These things speak — and exhort and rebuke with all authority. Let no one disregard you.",
+    15: "These things speak — and exhort and rebuke with all authority. Let no one despise or disregard you.",
 }
 ch3 = {
     1: "Remind them to be subject to rulers and authorities, to be obedient, to be ready for every good work,",
