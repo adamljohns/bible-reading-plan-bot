@@ -34,7 +34,7 @@ CLOSES = {
     "first": "In the name of Jesus Christ, I pray. Amen.",
     "second": "Through Christ my Savior, I pray. Amen.",
     "third": "In the name of the risen Lord Jesus, I pray. Amen.",
-    "peace": "For the sake of Christ our King, I pray. Amen.",
+    "peace": "In the name of Christ our King, I pray. Amen.",
 }
 
 WATCH_KEY = {
