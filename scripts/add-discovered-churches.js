@@ -130,6 +130,14 @@ function build(r) {
     last_reviewed: TODAY,
     tags: r.source_tag ? [r.source_tag] : ['local-discovery-2026-07'],
     needs_review: true,
+    // Carry the presence that passed the gate onto the record (2026-12-05). The
+    // gate accepts Facebook-only churches, but the link used to be dropped here,
+    // so a Facebook-only add published with no web presence at all.
+    ...(['facebook', 'instagram', 'youtube'].reduce((o, k) => {
+      if (typeof r[k] === 'string' && /^https?:\/\//i.test(r[k])) o[k] = r[k];
+      return o;
+    }, {})),
+    ...(typeof r.phone === 'string' && r.phone.trim() ? { phone: r.phone.trim() } : {}),
   };
 }
 
