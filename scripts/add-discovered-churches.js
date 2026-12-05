@@ -78,6 +78,7 @@ function famOf(den) {
     [/catholic/, 'Catholic'],
     [/orthodox/, 'Orthodox'],
     [/\bame\b|african methodist|ame zion/, 'AME'],
+    [/church of the brethren|mennonite/, 'Anabaptist'],
     [/reformed|\bcrc\b|\brca\b/, 'Reformed'],
     [/bible church|\bbible\b/, 'Bible Church'],
     [/non.?denom|nondenom/, 'Non-Denominational'],
