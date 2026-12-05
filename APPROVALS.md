@@ -368,3 +368,4 @@ the check are in `BLOG-VOICE-GUIDE.md` (sections 0 and 0.2) and
 2026-11-27 | docs/blog/pride-doesnt-think-pride-knows.html | APPROVE (Adam, Telegram 16:17: "yeah, I like those edits in the pride blog; ... swapping my voice in for the prayer at the end would be sufficient")
 
 - 2026-11-28 — Unequally Yoked: five edits from the Principal's ChatGPT review + Webbon source verified against the July 28 episode; narration re-recorded. APPROVE: Adam via Telegram 20:16 and 20:30 ET (voice).
+2026-12-05 | docs/blog/leadership-not-likership.html | APPROVE (Adam via Telegram to Claude Meister, 2026-12-05: "I was talking about the blog post I approved. I want you to look over it and humanize it more and correct any inaccuracies"; he ordered it published 2026-12-01; the prose was reworked and the narration re-recorded at that direction before release)
