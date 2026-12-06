@@ -132,7 +132,11 @@ for (const r of patch.churches || []) {
       if (ch.field === 'address') c._geocode_stale = TODAY;
       if (ch.op !== 'confirm') note(c, `[${TODAY}] Full review ${patch.round}: ${ch.field} ${short(ch.old)} -> ${short(ch.new)}${approved.has(ch.change_id) ? ' (QA-approved hold)' : ''}. Evidence: ${cite}.`);
     }
-    if (ch.evidence.url && /^https?:/.test(ch.evidence.url)) {
+    // A clear's evidence URL is usually the dead/wrong site being cleared; listing it as a
+    // source would render it as a "Live source" (2,235 pages on 2026-12-05). Skip it then.
+    const normU = u => String(u || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '').toLowerCase();
+    const sameAsCleared = ch.op === 'clear' && typeof cur === 'string' && normU(ch.evidence.url) === normU(cur);
+    if (!sameAsCleared && ch.evidence.url && /^https?:/.test(ch.evidence.url)) {
       c.enrichment_sources = Array.isArray(c.enrichment_sources) ? c.enrichment_sources : [];
       if (!c.enrichment_sources.includes(ch.evidence.url)) c.enrichment_sources.push(ch.evidence.url);
     }

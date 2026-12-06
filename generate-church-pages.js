@@ -272,8 +272,24 @@ function signaturesSection(church) {
   </div>`;
 }
 
+// A link the full review CLEARED (dead or wrong site) must not reappear as a "Live
+// source". apply-full-review-patch.js used to push the clear's evidence URL - the dead
+// site itself - into enrichment_sources (guarded there since 2026-12-05). The note
+// "cleared <field> (was <url>)" keeps the old URL as text, so dropping it from the
+// source list loses nothing. A URL that is again the church's current website stays.
+const normUrl = u => String(u || '').trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '').toLowerCase();
+function clearedUrls(church) {
+  const notes = Array.isArray(church.enrichment_notes) ? church.enrichment_notes.join(' ') : String(church.enrichment_notes || '');
+  const out = new Set();
+  for (const m of notes.matchAll(/cleared [a-z_.]+ \(was (https?:\/\/[^\s)]+)\)/gi)) out.add(normUrl(m[1]));
+  const live = [church.website, church.facebook, church.instagram, church.youtube, church.twitter].filter(Boolean).map(normUrl);
+  for (const l of live) out.delete(l);
+  return out;
+}
+
 function sourcesSection(church) {
-  const sources = (church.enrichment_sources || []).filter(s => typeof s === 'string' && s.trim());
+  const cleared = clearedUrls(church);
+  const sources = (church.enrichment_sources || []).filter(s => typeof s === 'string' && s.trim() && !(cleared.size && cleared.has(normUrl(s))));
   const liveSources = (church.enrichment_sources_live || []).filter(s => typeof s === 'string' && s.trim());
   const enrichmentNotes = church.enrichment_notes;
 
