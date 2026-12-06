@@ -338,7 +338,7 @@
             <div class="plan-tiers">
                 <div class="tier-card" onclick="selectTier('basic')">
                     <h3>Basic Plan</h3>
-                    <p>Wave-top overview. 10 questions. Quick setup for immediate reading.</p>
+                    <p>Wave-top overview. 10 questions (up to 13 if you have a wife and children). Quick setup for immediate reading.</p>
                     <span class="badge">Quick Start</span>
                 </div>
                 <div class="tier-card" onclick="selectTier('amplified')">
@@ -377,7 +377,7 @@
                 <div class="progress-bar">
                     <div id="progressFill" class="progress-fill" style="width: 0%"></div>
                 </div>
-                <div id="stepIndicator" class="step-indicator">Step 1</div>
+                <div id="stepIndicator" class="step-indicator">Question 1</div>
                 <div id="formSteps"></div>
                 <div class="button-group">
                     <button id="backBtn" class="btn btn-secondary hidden" onclick="previousStep()">Back</button>
@@ -615,7 +615,13 @@
             const total = activeSteps.length;
 
             document.getElementById('progressFill').style.width = ((step + 1) / total * 100) + '%';
-            document.getElementById('stepIndicator').textContent = `Step ${step + 1} of ${total}`;
+            // Number the questions only: the "Save Your Progress" email step is not a
+            // question, so it is not counted (it made Basic read "Step 1 of 11").
+            const qTotal = activeSteps.filter(s => s.type !== 'email_save').length;
+            const qNum = activeSteps.slice(0, step + 1).filter(s => s.type !== 'email_save').length;
+            document.getElementById('stepIndicator').textContent = q.type === 'email_save'
+                ? 'Save your progress'
+                : `Question ${qNum} of ${qTotal}`;
             document.getElementById('backBtn').classList.toggle('hidden', step === 0);
             // BTE v4.0: Hide the default Continue button on the email save step (it has its own buttons)
             document.getElementById('nextBtn').classList.toggle('hidden', q.type === 'email_save');
