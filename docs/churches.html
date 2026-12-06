@@ -731,6 +731,8 @@
       body.light-mode #quick-q{background:#fff;color:#1a1a1a;border-color:#d4d0c8;}
       #results-summary{scroll-margin-top:72px;margin:0 0 12px;padding:10px 14px;border-left:3px solid var(--gold,#D4AF37);background:rgba(212,175,55,0.06);border-radius:4px;font-size:0.92rem;color:var(--white,#e8e8e8);line-height:1.5;}
       #results-summary:empty{display:none;}
+      .church-name-link{color:inherit;text-decoration:none;}
+      .church-name-link:hover,.church-name-link:focus{text-decoration:underline;color:var(--gold,#D4AF37);}
       body.light-mode #results-summary{color:#1a1a1a;}
       .rs-clear{margin-left:8px;background:none;border:1px solid var(--border,#555);border-radius:14px;color:var(--gold,#D4AF37);cursor:pointer;font-size:0.8rem;padding:6px 12px;font-family:inherit;}
     </style>
@@ -1204,6 +1206,77 @@
         }
         scrollToResults();
     }
+    /* ── URL state (2026-12-05): every filter mirrors into the address bar, so Back, reload,
+       "Back to results" on a church page and shared links all return to the same results. ── */
+    let _restoring = false;
+    function writeUrlState() {
+        if (_restoring || !window._allCards) return;
+        const p = new URLSearchParams();
+        const q = document.getElementById('filter-search').value.trim();
+        if (q) p.set('q', q);
+        if (filters.rating !== 'all') p.set('rating', filters.rating);
+        if (filters.region !== 'all') p.set('region', filters.region);
+        if (filters.denomFamily !== 'all') p.set('denom', filters.denomFamily);
+        if (filters.subdenom !== 'all') p.set('sub', filters.subdenom);
+        if (filters.sort !== 'auto') p.set('sort', filters.sort);
+        if (filters.mens) p.set('mens', '1');
+        if (filters.kids) p.set('kids', '1');
+        if (filters.geo) {
+            const lbl = filters.geo.label;
+            if (/^ZIP \d{5}$/.test(lbl)) p.set('near', lbl.slice(4));
+            // "Near me": keep only ~1 km precision in a URL that might be shared
+            else if (lbl === 'your location') p.set('ll', filters.geo.lat.toFixed(2) + ',' + filters.geo.lng.toFixed(2));
+            else p.set('near', lbl);
+            p.set('r', document.getElementById('geo-radius').value);
+        }
+        if ((window._currentPage || 1) > 1) p.set('page', String(window._currentPage));
+        const qs = p.toString();
+        const url = location.pathname + (qs ? '?' + qs : '');
+        try { history.replaceState(history.state, '', url + location.hash); } catch (e) {}
+        try { sessionStorage.setItem('moop-church-results', qs ? url : ''); } catch (e) {}
+    }
+    async function restoreUrlState() {
+        const u = new URLSearchParams(location.search);
+        if (![...u.keys()].length) return;
+        const setSel = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && val && [...el.options].some(o => o.value === val)) { el.value = val; return true; }
+            return false;
+        };
+        _restoring = true; window._noScroll = true;
+        try {
+            const q = u.get('q');
+            if (q) { document.getElementById('filter-search').value = q; document.getElementById('quick-q').value = q; }
+            setSel('filter-rating', u.get('rating'));
+            setSel('filter-region', u.get('region'));
+            setSel('filter-sort', u.get('sort'));
+            ['mens', 'kids'].forEach(k => { if (u.get(k) === '1') { filters[k] = true; document.getElementById('btn-' + k).classList.add('active'); } });
+            if (setSel('filter-denomination', u.get('denom'))) { onFamilyChange(); setSel('filter-subdenom', u.get('sub')); }
+            const ll = (u.get('ll') || '').split(',').map(parseFloat);
+            if (ll.length === 2 && ll.every(isFinite)) {
+                const r = u.get('r'); if (r) setSel('geo-radius', r);
+                filters.geo = { lat: ll[0], lng: ll[1], label: 'your location' };
+            } else if (u.get('near')) {
+                try { await checkUrlGeo(); } catch (e) {}
+            }
+            applyFilters();
+            const pg = parseInt(u.get('page'), 10);
+            if (pg > 1) window.paginate(pg);
+        } finally { _restoring = false; }
+        writeUrlState();
+        // Coming back from a church page: return to the same spot in the list.
+        let y = 0;
+        try { if (sessionStorage.getItem('moop-church-results') === location.pathname + location.search) y = +sessionStorage.getItem('moop-church-results-y') || 0; } catch (e) {}
+        window._noScroll = false;
+        if (y > 0) window.scrollTo(0, y); else if (u.get('q') || u.get('near') || u.get('ll') || u.get('region') || u.get('rating') || u.get('denom')) scrollToResults();
+    }
+    // Remember where the visitor was in the list when they open a church.
+    document.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('#church-grid a[href^="/churches/"]');
+        if (!a) return;
+        try { sessionStorage.setItem('moop-church-results-y', String(Math.round(window.scrollY))); } catch (err) {}
+    }, true);
+
     function updateResultsSummary(n) {
         const el = document.getElementById('results-summary');
         if (!el) return;
@@ -1483,6 +1556,7 @@
         window.paginate(1);
         document.getElementById('no-results').classList.toggle('visible', filtered.length === 0);
         updateResultsSummary(filtered.length);
+        writeUrlState();
     }
 
     // Region filter (2026-12-05): Virginia sub-regions match the curated `region` field;
@@ -1757,7 +1831,7 @@
             const compactHtml = `
                 <div class="card-compact">
                     <div class="compact-header">
-                        <div class="church-name">${esc(church.name)}</div>
+                        <div class="church-name"><a class="church-name-link" href="/churches/${church.id}.html" onclick="stopProp(event)">${esc(church.name)}</a></div>
                         <div class="compact-right">
                             ${distChip}${unverifiedChip}<span class="rating-emoji">${EMOJI[normalizeRating(church.overall_rating)] || '⬜'}</span>
                             <span class="card-chevron usmc-tri usmc-tri-down" aria-hidden="true"></span>
@@ -1851,12 +1925,13 @@
             // visitor is typing in a text box (it used to jump on every keystroke, pulling the
             // box out from under a phone keyboard).
             const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-            if (page !== 1 || (filtered && !typing && !window._noScroll)) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            window._currentPage = currentPage;
+            if (!window._noScroll && (page !== 1 || (filtered && !typing))) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         // Global paginate function (called by onclick)
         window._filteredCards = allCards;
-        window.paginate = function(page) { showPage(page, window._filteredCards); };
+        window.paginate = function(page) { showPage(page, window._filteredCards); writeUrlState(); };
 
         // Make allCards accessible to applyFilters
         window._allCards = allCards;
@@ -1866,8 +1941,9 @@
         // user interactions like search/filter/paginate pass filtered explicitly and DO scroll)
         showPage(1);
 
-        // ?near=City,ST&r=25 deep links (regional pages + shares) activate the lookup
-        checkUrlGeo();
+        // ?near=City,ST&r=25 deep links (regional pages + shares) activate the lookup;
+        // ?q=&rating=&region=&denom=&page=... restore a visitor's results (Back / shares).
+        restoreUrlState();
     }
 
     loadChurches().catch(err => {
