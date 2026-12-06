@@ -501,6 +501,10 @@ def speak_acronyms(text):
 
 
 SCOPE_LABEL = re.compile(r"\s*\((?:local|state|nation)\)", re.I)
+# PJG-1205-FXBG: a scope heading on its own line ("Fredericksburg (local)" then a
+# newline) became a one-word Kokoro chunk ending in /g/, and the narrator released
+# it as "Fredericksburg-ee". Join the heading to its paragraph with a colon instead.
+SCOPE_HEADING = re.compile(r"[ \t]*\((?:local|state|nation)\)[ \t]*\n+[ \t]*", re.I)
 FOR_ME = re.compile(r"\b([Yy]ou) are for me\b")
 
 MONTHS = (
@@ -543,6 +547,7 @@ def apply_spoken_only_rules(text):
     He is not the believer's possession.
     """
     text = apply_spoken_dates(text)
+    text = SCOPE_HEADING.sub(": ", text)
     text = SCOPE_LABEL.sub(".", text)
     # Do not let Kokoro fuse the final /g/ to the following modifier and turn
     # "Fredericksburg-area" into "Fredericksburgaria." The page keeps its

@@ -28,12 +28,15 @@ def main() -> int:
         "Virginia (state)\nRichmond moves.\n"
         "United States (nation)\nGod desires."
     )
+    # PJG-1205-FXBG: a heading alone on its line became a one-word Kokoro chunk
+    # and was spoken "Fredericksburg-ee"; join it to its paragraph with a colon.
     assert scope_sample == (
-        "Fredericksburg.\nPaul's first instruction.\n"
-        "Virginia.\nRichmond moves.\n"
-        "United States.\nGod desires."
+        "Fredericksburg: Paul's first instruction.\n"
+        "Virginia: Richmond moves.\n"
+        "United States: God desires."
     ), scope_sample
     assert "Fredericksburg\nPaul" not in scope_sample
+    assert "Fredericksburg.\n" not in scope_sample
     fredericksburg_sample = gen.apply_lexicon(
         "Fredericksburg. Find one Fredericksburg-area service.", "b"
     )
