@@ -665,7 +665,14 @@
             .filter-group { min-width: unset; }
             .filter-reset { margin-left: 0; }
             .rubric-grid { grid-template-columns: 1fr; }
-            .hero { padding: 40px 20px 32px; }
+            .hero { padding: 24px 16px 22px; }
+            .hero-badge img { width: 56px !important; height: auto !important; }
+            .hero blockquote { font-size: 0.9rem; }
+            /* Phone tap targets + 16px text (iOS zooms the page on focus below 16px) */
+            .filter-group select, #filter-search { font-size: 16px !important; min-height: 44px; }
+            .toggle-btn, .filter-reset { min-height: 44px; }
+            #pagination-nav button { min-height: 44px; min-width: 44px; }
+            #geo-radius, #geo-q { font-size: 16px !important; }
         }
 
         @media (min-width: 1025px) {
@@ -709,6 +716,32 @@
         <a href="directory-map.html" class="region-pill"><img class="site-icon" src="assets/icons/shield-map-48.png" alt="" width="16" height="16"> Map</a>
         <a href="near-me.html" class="region-pill"><img class="site-icon" src="assets/icons/shield-map-48.png" alt="" width="16" height="16"> Near Me</a>
     </div>
+
+    <!-- ── Quick find (org-directory-nav 2026-12-05): one obvious box, first thing on a phone.
+         ZIP or "Town, ST" runs the radius search below; anything else searches names, pastors and towns. ── -->
+    <style>
+      .quick-find{max-width:720px;margin:14px auto 6px;padding:14px 16px;border:1px solid var(--gold,#D4AF37);border-radius:12px;background:rgba(212,175,55,0.07);}
+      .qf-label{display:block;color:var(--gold,#D4AF37);font-weight:700;font-size:0.9rem;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;text-align:center;}
+      .qf-row{display:flex;gap:8px;}
+      #quick-q{flex:1;min-width:0;font-size:16px;min-height:48px;padding:10px 14px;border-radius:8px;border:1px solid var(--border,#333);background:#1a1a1a;color:var(--white,#e8e8e8);font-family:inherit;}
+      #quick-q:focus{outline:none;border-color:var(--gold,#D4AF37);}
+      .qf-btn{min-height:48px;padding:0 18px;border-radius:8px;border:1px solid var(--gold,#D4AF37);background:var(--gold,#D4AF37);color:#000;font-weight:700;font-size:1rem;cursor:pointer;font-family:inherit;}
+      .qf-hint{margin-top:8px;font-size:0.8rem;color:var(--gray,#888);text-align:center;line-height:1.6;}
+      .qf-link{background:none;border:none;color:var(--gold,#D4AF37);text-decoration:underline;cursor:pointer;font-size:inherit;font-family:inherit;padding:8px 2px;}
+      body.light-mode #quick-q{background:#fff;color:#1a1a1a;border-color:#d4d0c8;}
+      #results-summary{scroll-margin-top:72px;margin:0 0 12px;padding:10px 14px;border-left:3px solid var(--gold,#D4AF37);background:rgba(212,175,55,0.06);border-radius:4px;font-size:0.92rem;color:var(--white,#e8e8e8);line-height:1.5;}
+      #results-summary:empty{display:none;}
+      body.light-mode #results-summary{color:#1a1a1a;}
+      .rs-clear{margin-left:8px;background:none;border:1px solid var(--border,#555);border-radius:14px;color:var(--gold,#D4AF37);cursor:pointer;font-size:0.8rem;padding:6px 12px;font-family:inherit;}
+    </style>
+    <form class="quick-find" role="search" aria-label="Find a church" onsubmit="quickFind(event)">
+        <label for="quick-q" class="qf-label">Find a church</label>
+        <div class="qf-row">
+            <input type="search" id="quick-q" placeholder="Church name, town, or ZIP" autocomplete="off" enterkeyhint="search" aria-describedby="qf-hint">
+            <button type="submit" class="qf-btn">Search</button>
+        </div>
+        <div id="qf-hint" class="qf-hint">Try &ldquo;Grace Baptist&rdquo;, &ldquo;Fredericksburg, VA&rdquo; or &ldquo;22401&rdquo; &middot; <button type="button" class="qf-link" onclick="qfNearMe()">Use my location</button></div>
+    </form>
 
     <!-- Theme Toggle -->
     <div style="text-align:center; margin-top:8px; margin-bottom:4px;">
@@ -961,6 +994,9 @@
             <!-- populated by JS -->
         </div>
 
+        <!-- Results summary: what is showing and why (scroll target for the quick-find box) -->
+        <div id="results-summary" aria-live="polite"></div>
+
         <!-- Church Grid -->
         <div class="church-grid" id="church-grid">
             <!-- populated by JS -->
@@ -1106,10 +1142,81 @@
 
     // Tuck the Threat-Zone + Rubric panels away once the user is actively searching/filtering,
     // reopen them when everything is cleared (they're educational, useful on first landing).
+    // On phones the two panels stay closed (one tap opens them) so results come first.
+    const IS_PHONE = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
     function syncInfoPanels(active) {
         const t = document.getElementById('threat-panel'), r = document.getElementById('rubric-panel');
-        if (t) t.open = !active;
-        if (r) r.open = !active;
+        const open = !active && !IS_PHONE;
+        if (t) t.open = open;
+        if (r) r.open = open;
+    }
+    if (IS_PHONE) syncInfoPanels(true);
+
+    /* ── Quick find (org-directory-nav 2026-12-05) ── */
+    function scrollToResults() {
+        window._noScroll = false;
+        const el = document.getElementById('results-summary');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function qfNearMe() { window._scrollAfterGeo = true; window._noScroll = true; geoNearMe(); }
+    async function quickFind(ev) {
+        if (ev) ev.preventDefault();
+        const input = document.getElementById('quick-q');
+        const q = input.value.trim();
+        const nameBox = document.getElementById('filter-search');
+        const geoBox = document.getElementById('geo-q');
+        input.blur();
+        const dropGeo = () => { filters.geo = null; geoBox.value = ''; document.getElementById('geo-status').style.display = 'none'; };
+        window._noScroll = true;   // one scroll, to the results summary, at the end
+        if (!q) { nameBox.value = ''; dropGeo(); applyFilters(); scrollToResults(); return; }
+        try {
+            if (/^\d{5}$/.test(q)) {
+                await loadGeoData();
+                const c = GEO.zcta[q];
+                if (c) { nameBox.value = ''; geoBox.value = 'ZIP ' + q; window._scrollAfterGeo = true; setGeo(c[0], c[1], 'ZIP ' + q); return; }
+            }
+            // "Town, ST" or "Town ST" names a real place: radius search around it
+            if (/,/.test(q) || /\s[A-Za-z]{2}$/.test(q)) {
+                await loadGeoData();
+                const town = (q.includes(',') ? q.split(',')[0] : q.replace(/\s[A-Za-z]{2}$/, '')).trim().toLowerCase();
+                const m = matchPlaces(q);
+                if (m.length && m[0][0].toLowerCase() === town) {
+                    nameBox.value = ''; geoBox.value = m[0][0] + ', ' + m[0][1];
+                    window._scrollAfterGeo = true; setGeo(m[0][2], m[0][3], m[0][0] + ', ' + m[0][1]); return;
+                }
+            }
+        } catch (e) { /* geo tables unavailable: fall through to the text search */ }
+        dropGeo();
+        nameBox.value = q;
+        applyFilters();
+        // Nothing by name? If it is a town, show the churches around it instead.
+        if (window._filteredCards && window._filteredCards.length === 0) {
+            try {
+                await loadGeoData();
+                const m = matchPlaces(q);
+                if (m.length && m[0][0].toLowerCase() === q.toLowerCase()) {
+                    nameBox.value = ''; geoBox.value = m[0][0] + ', ' + m[0][1];
+                    window._scrollAfterGeo = true; setGeo(m[0][2], m[0][3], m[0][0] + ', ' + m[0][1]); return;
+                }
+            } catch (e) {}
+        }
+        scrollToResults();
+    }
+    function updateResultsSummary(n) {
+        const el = document.getElementById('results-summary');
+        if (!el) return;
+        const bits = [];
+        const optText = id => { const s = document.getElementById(id); return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].textContent.trim() : ''; };
+        if (filters.search) bits.push('matching &ldquo;' + esc(document.getElementById('filter-search').value.trim()) + '&rdquo;');
+        if (filters.geo) bits.push('within ' + esc(document.getElementById('geo-radius').value) + ' mi of ' + esc(filters.geo.label));
+        if (filters.region !== 'all') bits.push('in ' + esc(optText('filter-region')));
+        if (filters.rating !== 'all') bits.push('rated ' + esc(optText('filter-rating')));
+        if (filters.denomFamily !== 'all') bits.push(esc(filters.subdenom !== 'all' ? filters.subdenom : filters.denomFamily));
+        if (filters.mens) bits.push('with a men&rsquo;s ministry');
+        if (filters.kids) bits.push('with a kids ministry');
+        if (!bits.length) { el.innerHTML = ''; return; }
+        el.innerHTML = '<strong>' + n.toLocaleString() + '</strong> ' + (n === 1 ? 'church' : 'churches') + ' ' + bits.join(' &middot; ') +
+            ' <button type="button" class="rs-clear" onclick="resetFilters();document.getElementById(\'quick-q\').value=\'\';">Clear all</button>';
     }
 
     /* ── Geo lookup — City, State or ZIP → churches within the radius ──
@@ -1181,6 +1288,7 @@
         filters.geo = { lat, lng, label };
         document.getElementById('geo-suggest').style.display = 'none';
         applyFilters();
+        if (window._scrollAfterGeo) { window._scrollAfterGeo = false; scrollToResults(); }
     }
     function clearGeo() {
         filters.geo = null;
@@ -1372,6 +1480,7 @@
         window._filteredCards = filtered;
         window.paginate(1);
         document.getElementById('no-results').classList.toggle('visible', filtered.length === 0);
+        updateResultsSummary(filtered.length);
     }
 
     function resetFilters() {
@@ -1722,8 +1831,11 @@
             if (currentPage < totalPages) html += `<button onclick="paginate(${currentPage+1})" style="${btnStyle}">Next →</button>`;
             paginationEl.innerHTML = html;
 
-            // Scroll to top of grid
-            if (page !== 1 || filtered) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // Scroll to top of grid on page turns and dropdown filters, but never while the
+            // visitor is typing in a text box (it used to jump on every keystroke, pulling the
+            // box out from under a phone keyboard).
+            const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+            if (page !== 1 || (filtered && !typing && !window._noScroll)) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         // Global paginate function (called by onclick)
