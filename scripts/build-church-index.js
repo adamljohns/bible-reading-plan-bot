@@ -106,6 +106,16 @@ function churchLatLng(c) {
   return (m && loadZcta()[m[1]]) || null;
 }
 
+// st — two-letter US state (plus DC) from the record's own `state` field (2026-12-05,
+// org-directory-nav). churches.html filters "Region = <state>" on this: the older
+// `region` field is set on only ~12k of 33k records, so a state filter on it alone
+// silently dropped most of each state's churches. Non-US records get no st.
+const US_STATES = new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '));
+function usState(c) {
+  const s = String(c.state || '').trim().toUpperCase();
+  return US_STATES.has(s) ? s : null;
+}
+
 // vf=1 — "verifiable web presence" (real website or at least one social). Absent
 // means zero-presence: the page badges these "unverified" and ranks them last
 // (Adam's 2026-07-11 demote-and-rescue policy).
@@ -161,6 +171,8 @@ function buildSlimIndex(data) {
     const ll = churchLatLng(c);
     if (ll) slim.ll = ll;
     if (isVerifiable(c)) slim.vf = 1;
+    const st = usState(c);
+    if (st) slim.st = st;
     return slim;
   });
   return {

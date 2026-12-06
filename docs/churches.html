@@ -839,6 +839,7 @@
                 <select id="filter-region" onchange="applyFilters()">
                     <option value="all">All Regions</option>
                     <optgroup label="Virginia">
+                        <option value="va">All of Virginia</option>
                         <option value="fxbg">Fredericksburg Area</option>
                         <option value="dc-nova">DC / Northern Virginia</option>
                         <option value="richmond">Richmond</option>
@@ -859,6 +860,7 @@
                         <option value="co">Colorado</option>
                         <option value="ct">Connecticut</option>
                         <option value="de">Delaware</option>
+                        <option value="dc">District of Columbia</option>
                         <option value="fl">Florida</option>
                         <option value="ga">Georgia</option>
                         <option value="hi">Hawaii</option>
@@ -1209,7 +1211,7 @@
         const optText = id => { const s = document.getElementById(id); return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].textContent.trim() : ''; };
         if (filters.search) bits.push('matching &ldquo;' + esc(document.getElementById('filter-search').value.trim()) + '&rdquo;');
         if (filters.geo) bits.push('within ' + esc(document.getElementById('geo-radius').value) + ' mi of ' + esc(filters.geo.label));
-        if (filters.region !== 'all') bits.push('in ' + esc(optText('filter-region')));
+        if (filters.region !== 'all') bits.push('in ' + esc(optText('filter-region').replace(/^All of /, '')));
         if (filters.rating !== 'all') bits.push('rated ' + esc(optText('filter-rating')));
         if (filters.denomFamily !== 'all') bits.push(esc(filters.subdenom !== 'all' ? filters.subdenom : filters.denomFamily));
         if (filters.mens) bits.push('with a men&rsquo;s ministry');
@@ -1435,7 +1437,7 @@
             const subOk = filters.subdenom === 'all' || c.denom === filters.subdenom;
             const mensOk = !filters.mens || c.mens;
             const kidsOk = !filters.kids || c.kids;
-            const regionOk = filters.region === 'all' || c.region === filters.region;
+            const regionOk = regionMatches(c, filters.region);
             const searchOk = fuzzyMatch(filters.search, c.search);
             return ratingOk && famOk && subOk && mensOk && kidsOk && regionOk && searchOk;
         });
@@ -1481,6 +1483,19 @@
         window.paginate(1);
         document.getElementById('no-results').classList.toggle('visible', filtered.length === 0);
         updateResultsSummary(filtered.length);
+    }
+
+    // Region filter (2026-12-05): Virginia sub-regions match the curated `region` field;
+    // a state matches the record's own state (`st` in the slim index, ~32k records),
+    // falling back to `region` only where st is missing. Filtering states on `region`
+    // alone used to drop ~65% of each state (Texas showed 644 of ~4,180).
+    const VA_SUBREGIONS = new Set(['fxbg', 'dc-nova', 'richmond', 'charlottesville', 'hampton-roads', 'peninsula', 'shenandoah', 'roanoke-swva', 'lynchburg', 'virginia-other']);
+    function regionMatches(c, v) {
+        if (!v || v === 'all') return true;
+        if (VA_SUBREGIONS.has(v)) return c.region === v;
+        const st = v === 'maryland' ? 'MD' : v.toUpperCase();
+        if (c.st) return c.st === st;
+        return c.region === v || (v === 'maryland' && c.region === 'md');
     }
 
     function resetFilters() {
@@ -1776,6 +1791,7 @@
             mens: !!church.has_mens_ministry,
             kids: !!church.has_kids_ministry,
             region: church.region || '',
+            st: church.st || '',         // two-letter US state (slim index, 2026-12-05)
             ll: church.ll || null,       // [lat,lng] for the radius lookup (85% coverage)
             vf: church.vf ? 1 : 0,       // verifiable web presence (demote-and-rescue rule)
             // slim index carries pastors as plain name strings; tolerate {name} objects too
