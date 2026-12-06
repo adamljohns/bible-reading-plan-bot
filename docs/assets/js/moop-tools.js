@@ -256,4 +256,13 @@
     cpn.defer = true;
     document.head.appendChild(cpn);
   }
+
+  /* ---------- the shared site header (org-header, 2026-12-05) ----------
+     Church, dictionary and lexicon pages load this file but not site-nav.js;
+     load it once so they get the same header as the rest of the site. */
+  if (!window.__usmSiteNav && !document.querySelector('script[src*="site-nav.js"]')) {
+    var sn = document.createElement('script');
+    sn.src = '/assets/js/site-nav.js?v=20261206';
+    document.head.appendChild(sn);
+  }
 })();
