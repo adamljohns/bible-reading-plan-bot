@@ -504,9 +504,23 @@ function formatDateShort(d) {
 const MONTH_NAMES = ['January','February','March','April','May','June',
                      'July','August','September','October','November','December'];
 
+// "Today" for the plan is the date in America/New_York (the plan's clock),
+// returned as a local-midnight Date so the rest of the page's helpers work unchanged.
+function easternToday() {
+    const now = new Date();
+    try {
+        const p = {};
+        new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
+            .formatToParts(now).forEach(x => { p[x.type] = x.value; });
+        return new Date(+p.year, +p.month - 1, +p.day);
+    } catch (e) {
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+}
+
 // Current viewed date (defaults to today, clamped to 2026)
 let currentDate = (function(){
-    const today = new Date();
+    const today = easternToday();
     if (today.getFullYear() === YEAR) return today;
     if (today < START) return new Date(START);
     return new Date(END);
@@ -613,7 +627,7 @@ function goToDate(val) {
 }
 
 function goToday() {
-    const today = new Date();
+    const today = easternToday();
     currentDate = (today.getFullYear() === YEAR) ? today : new Date(START);
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -14,6 +14,20 @@
   </style>
   <script>
     (function () {
+      // The plan runs on Eastern time: "today" is the date in America/New_York,
+      // not UTC (UTC rolled the button to tomorrow after ~7 pm ET).
+      function easternYMD() {
+        var now = new Date();
+        try {
+          var p = {};
+          new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
+            .formatToParts(now).forEach(function (x) { p[x.type] = x.value; });
+          return [+p.year, +p.month, +p.day];
+        } catch (e) {
+          return [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+        }
+      }
+      var T = easternYMD();
       function iso(d) { return d.toISOString().slice(0, 10); }
       var offsets = [0, 1, 2, 3, 4, 5, 6, 7];
       var i = 0;
@@ -22,8 +36,7 @@
           window.location.replace('/bible-plan.html');
           return;
         }
-        var d = new Date();
-        d.setDate(d.getDate() - offsets[i++]);
+        var d = new Date(Date.UTC(T[0], T[1] - 1, T[2] - offsets[i++]));
         var url = iso(d) + '.html';
         fetch(url, { method: 'HEAD' }).then(function (r) {
           if (r.ok) window.location.replace(url);

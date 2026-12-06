@@ -4897,8 +4897,20 @@
         // ── BTE v5.3: Watchman Daily Readings Widget ────────────────────────
         // Reads the authored chronological plan from window.PLAN_DATA
         // (shared source of truth with chronological.html — loaded from assets/plan-data.js)
-        function getWatchmanReadings() {
+        // The reading plan's "today" is the date in America/New_York.
+        function easternToday() {
             var now = new Date();
+            try {
+                var p = {};
+                new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
+                    .formatToParts(now).forEach(function (x) { p[x.type] = x.value; });
+                return new Date(+p.year, +p.month - 1, +p.day);
+            } catch (e) {
+                return now;
+            }
+        }
+        function getWatchmanReadings() {
+            var now = easternToday();
             var key = now.getFullYear() + '-' +
                       String(now.getMonth() + 1).padStart(2, '0') + '-' +
                       String(now.getDate()).padStart(2, '0');
@@ -4934,7 +4946,7 @@
             // BTE v6.9: bridge into the chronological daily readings — today's full
             // commentary (per-watch reflections, context, prayer) and the whole-year
             // plan. Previously the Watchman commentary wasn't reachable from the engine.
-            var _wd = new Date();
+            var _wd = easternToday();
             var dkey = _wd.getFullYear() + '-' +
                        String(_wd.getMonth() + 1).padStart(2, '0') + '-' +
                        String(_wd.getDate()).padStart(2, '0');
