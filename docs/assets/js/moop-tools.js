@@ -175,7 +175,7 @@
     return d ? d.textContent.trim() : '';
   }
   function doShare() {
-    var text = title + ' — The MOOP Dictionary';
+    var text = title + ' — ' + (kind === 'church' ? 'MOOP Church Directory' : kind === 'lexicon' ? 'MOOP Lexicon' : kind === 'dictionary' ? 'The MOOP Dictionary' : 'U.S.M.C. Ministries');
     if (navigator.share) {
       navigator.share({ title: text, text: defText().slice(0, 140), url: canonical }).catch(function () {});
     } else {
@@ -242,4 +242,12 @@
 
   paintSave(); paintAmen(); addSectionLinks();
   if (isEntry) fetchAmenCount();
+
+  /* ---------- church pages: breadcrumb, key actions, other directories (2026-12-05) ---------- */
+  if (kind === 'church' && document.querySelector('.hero h1') && document.querySelector('.page-body')) {
+    var cpn = document.createElement('script');
+    cpn.src = '/assets/js/church-page-nav.js?v=20261205a';
+    cpn.defer = true;
+    document.head.appendChild(cpn);
+  }
 })();
