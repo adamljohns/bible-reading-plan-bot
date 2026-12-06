@@ -85,7 +85,13 @@
     '#moop-saved .actions button{font:500 0.75rem Inter;background:none;border:1px solid var(--border,#333);',
     ' border-radius:14px;color:var(--gray,#999);padding:4px 12px;cursor:pointer}',
     '#moop-saved .actions button:hover{border-color:var(--gold,#D4AF37);color:var(--gold,#D4AF37)}',
-    '@media print{.moop-toolbar,#moop-saved,#moop-toast,.moop-seclink{display:none !important}}'
+    '@media print{.moop-toolbar,#moop-saved,#moop-toast,.moop-seclink{display:none !important}}',
+    /* Gold-fill buttons (church pages' Visit Their Website, quick links on hover):
+       a gold shield on a gold fill disappears, so the mark goes ink black and
+       ~1.3em tall at its true proportion. Principal 2026-12-05, MBP-1205-GOLDICON. */
+    '.btn-gold img[src*="/icons/shield-"]{height:1.3em !important;width:auto !important;filter:brightness(0)}',
+    '.btn-gold img[src$="/icons/shield-globe-48.png"]{content:url(/assets/icons/shield-globe-ink.png)}',
+    '.quick-link:hover img[src*="/icons/shield-"],.quick-link:focus-visible img[src*="/icons/shield-"]{filter:brightness(0)}'
   ].join('');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
