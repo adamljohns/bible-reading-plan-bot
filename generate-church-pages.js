@@ -1156,4 +1156,14 @@ for (const script of ['build_state_shards.py', 'build_denomination_shards.py']) 
   }
 }
 
+// Browse-by-state pages (docs/churches/states/, scripts/build-church-state-pages.js,
+// 2026-12-05): write-if-changed like the shards, so they track churches.json. Never fatal.
+try {
+  const { buildStatePages } = require('./scripts/build-church-state-pages.js');
+  const r = buildStatePages(data);
+  console.log(`✅ state browse pages: ${r.states} states, ${r.written} file(s) changed`);
+} catch (e) {
+  console.error(`⚠️  state browse pages failed: ${String(e.message).slice(0, 200)}`);
+}
+
 console.log(onlyArg ? `\n🎉 Regenerated ${count} page(s): ${[...onlyArg].join(', ')}` : `\n🎉 ${rewritten} of ${count} church pages rewritten (unchanged skipped) + index.html`);
