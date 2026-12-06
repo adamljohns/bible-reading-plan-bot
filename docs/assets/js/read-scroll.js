@@ -49,6 +49,15 @@
       /* Bottom docks (meta read-follow-docks=bottom): never under the top nav. */
       "html.read-docks-bottom .read-scroll-dock{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}",
       ".read-follow-host .read-follow-dock{position:static;top:auto;left:auto}",
+      /* Top docks float over the page's first line (the back link) on phones and
+         narrow windows, so give them their own band. The stuck watch tabs drop
+         below the dock where they stay pinned (above 820px; below it site-nav
+         slides them away on scroll). Filming issue 6, 2026-12-06. */
+      "@media (max-width:1100px){html.read-follow-top body{padding-top:calc(36px + env(safe-area-inset-top))}}",
+      "@media (min-width:821px) and (max-width:1100px){html.read-follow-top .watch-tabs{top:calc(44px + env(safe-area-inset-top))}}",
+      /* Under 375px the speed dock (top right) runs into Word/Line/Page (top
+         left); drop its Steady/Brisk name there, the - and + still work. */
+      "@media (max-width:374px){html.read-follow-top .read-scroll-dock-name{display:none}}",
       /* Light mode (pages with body.light-mode; the readings pages have none). */
       "body.light-mode .read-scroll-bar{background:transparent}",
       "body.light-mode .read-scroll-toggle,body.light-mode .read-scroll-follow,body.light-mode .read-follow-word,body.light-mode .read-follow-line,body.light-mode .read-follow-screen,body.light-mode .read-scroll-slower,body.light-mode .read-scroll-faster,body.light-mode .read-scroll-stop{background:#FBF6EA;color:#5c4a1e;border-color:#cdbf9a}",
@@ -129,7 +138,9 @@
   var followDock = document.createElement("div");
   followDock.className = "read-follow-dock";
   followDock.innerHTML = '<button type="button" class="read-follow-word">Word</button><button type="button" class="read-follow-line">Line</button><button type="button" class="read-follow-screen">Page</button>';
-  (document.querySelector(".read-follow-host") || document.body).appendChild(followDock);
+  var followHost = document.querySelector(".read-follow-host");
+  (followHost || document.body).appendChild(followDock);
+  if (!followHost) document.documentElement.classList.add("read-follow-top");
   /* Sentence underline: one 2px rule per wrapped line of the spoken sentence.
      Pool of divs anchored to the document, not the window, so a rule rides with
      its text while the page scrolls. A fixed rule stays put between audio ticks
